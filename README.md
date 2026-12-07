@@ -96,22 +96,45 @@ Setelah `models/indobert-hoaks` dan `models/factcheck_index` ada, backend otomat
 
 ## Evaluasi
 
-Semua model dinilai lewat `hoaks/eval/harness.py` dengan metrik yang sama (macro-F1, recall kelas hoaks, ROC-AUC, confusion matrix). Tabel hasil diisi setelah training:
+Semua model dinilai lewat `hoaks/eval/harness.py` dengan metrik yang sama (macro-F1, recall kelas hoaks, ROC-AUC, confusion matrix).
 
-| Model | Skenario | Accuracy | F1-macro | Recall (hoaks) |
-|---|---|---|---|---|
-| TF-IDF + LogReg | random | _isi_ | _isi_ | _isi_ |
-| IndoBERT | random | _isi_ | _isi_ | _isi_ |
-| IndoBERT | temporal | _isi_ | _isi_ | _isi_ |
-| IndoBERT | cross-source | _isi_ | _isi_ | _isi_ |
+Hasil yang sudah ada, dijalankan pada data jumpstart Kaggle (4.063 baris, 81,9% berlabel hoaks). Angka mentahnya di `reports/metrics_tfidf_logreg.csv`.
 
-**Yang dicari:** selisih antara `random` dan `temporal`/`cross-source`. Selisih besar = bukti kuantitatif bahwa performa dunia nyata lebih rendah dari klaim literatur.
+| Model | Skenario | n test | Accuracy | F1-macro | Recall (hoaks) | ROC-AUC |
+|---|---|---|---|---|---|---|
+| TF-IDF + LogReg | random | 407 | 0,806 | **0,688** | 0,868 | 0,726 |
+| TF-IDF + LogReg | random, teks pendek | 231 | 0,801 | 0,683 | 0,881 | 0,720 |
+| TF-IDF + LogReg | temporal ⚠ | 392 | 0,890 | 0,565 | 0,894 | 0,831 |
+| TF-IDF + LogReg | temporal, teks pendek ⚠ | 255 | 0,898 | 0,590 | 0,900 | 0,959 |
+| IndoBERT | semua | — | belum dilatih | | | |
+
+**Baca F1-macro, bukan accuracy.** Dengan 81,9% data berlabel hoaks, model yang menjawab "hoaks" untuk semua masukan sudah dapat accuracy 0,819 tanpa belajar apa pun.
+
+⚠ **Angka temporal belum sah sebagai ukuran concept drift.** `temporal_split` mengambil 10% termuda sebagai test set, dan pada data jumpstart ini jendela itu (16 Juni – 24 Agustus 2020) berisi 385 hoaks dengan hanya 7 baris valid, yaitu 98,2% satu kelas. Pada test set seperti itu, selalu menebak "hoaks" memberi accuracy 0,982, jadi hasil 0,890 justru **di bawah baseline kelas mayoritas**, dan F1-macro 0,565 memperlihatkan model gagal pada tujuh baris valid tadi. Split-nya sendiri berjalan benar; datanya yang belum memadai. Evaluasi temporal yang bermakna butuh data hasil scraping sendiri dengan berita valid yang tersebar merata di sepanjang rentang waktu.
+
+**cross-source dilewati** karena seluruh baris jumpstart bersumber tunggal (`kaggle:turnbackhoax`), sementara skenario itu butuh minimal dua sumber. Lihat caveat label-source confound di docstring `cross_source_split`.
+
+**Yang dicari nanti:** selisih antara `random` dan `temporal`/`cross-source` pada data yang layak. Selisih besar = bukti kuantitatif bahwa performa dunia nyata lebih rendah dari klaim literatur. Sejauh ini satu-satunya skenario yang sah adalah `random`, dan di situ baseline berhenti di F1-macro 0,688.
+
+### Retrieval (stage 1)
+
+Indeks terbangun dari 3.326 fact-check berlabel hoaks: 768 dimensi, `IndexFlatIP` atas vektor yang dinormalkan, ambang 0,75. Perilaku pada pengujian manual:
+
+| Masukan | Skor tertinggi | Keputusan |
+|---|---|---|
+| Teks klaim yang sudah terindeks | 1,000 | diambil |
+| Pertanyaan tak berkaitan (resep masakan) | 0,488 | ditolak ambang |
+| Klaim hoaks masuk akal yang belum terindeks | 0,628 | ditolak ambang, diteruskan ke stage 2 |
+
+Dengan ambang 0,75, stage 1 praktis hanya menangkap daur ulang klaim yang nyaris serupa kata per kata. Untuk hoaks Indonesia itu masuk akal karena hoaks sering diunggah ulang apa adanya, tapi parafrase tetap jatuh ke classifier.
 
 ## Batasan (ditulis terbuka)
 
 - Mengklasifikasi berdasarkan **pola bahasa**, bukan memverifikasi fakta. Klaim baru yang ditulis rapi bisa lolos. Posisikan sebagai **alat bantu indikasi**, keputusan akhir di tangan manusia.
 - Belum memantau media sosial real-time; lebih lemah pada bahasa gaul/daerah.
 - Model perlu retraining berkala karena hoaks terus berevolusi (concept drift).
+- **Korpus jumpstart berhenti di Agustus 2020** dan condong ke hoaks seputar Covid-19. Indeks retrieval mewarisi kecondongan itu, jadi klaim di luar topik dan periode tersebut jarang dapat padanan. Isu ini hilang setelah scraper dijalankan sendiri.
+- **Kolom `url` kosong di seluruh data jumpstart**, sehingga stage 1 baru bisa mengembalikan judul dan skor, belum tautan bantahannya. Padahal nilai utama retrieval justru pada sitasi yang bisa diperiksa manusia. `scripts/scrape.py turnbackhoax` yang mengisi kekurangan ini.
 
 ## Kredit & sumber
 
