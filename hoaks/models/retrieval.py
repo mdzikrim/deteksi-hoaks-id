@@ -61,7 +61,11 @@ class FactCheckIndex:
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
         faiss.write_index(self.index, str(directory / "index.faiss"))
-        (directory / "meta.json").write_text(json.dumps(self.meta, ensure_ascii=False))
+        # encoding is explicit: write_text would otherwise use the platform default,
+        # which is cp1252 on Windows and cannot represent the fact-check text.
+        (directory / "meta.json").write_text(
+            json.dumps(self.meta, ensure_ascii=False), encoding="utf-8"
+        )
 
     def load(self, directory: str | Path) -> "FactCheckIndex":
         import faiss
