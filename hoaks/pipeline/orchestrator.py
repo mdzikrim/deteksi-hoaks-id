@@ -4,8 +4,12 @@
     stage 2  classifier -> if not found, IndoBERT gives an *indication* + score
 
 This is what neither the academic prototypes (classifier only) nor the public
-Kalimasada chatbot (keyword lookup only) do. Both components are optional so the
-API can run in a degraded mode while models are still being trained.
+Kalimasada chatbot (keyword lookup only) do.
+
+Either component can be injected on its own, so the API can start serving while
+the other is still training. With retrieval alone, a claim that clears the
+similarity threshold gets a cited verdict and anything else raises, since no
+stage is left to answer it. Wire up the classifier before taking real traffic.
 """
 from __future__ import annotations
 
