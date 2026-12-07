@@ -1,0 +1,32 @@
+# === Data & classic ML ===
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+scipy>=1.11
+pyarrow>=14.0        # baca/tulis dataset.parquet
+kagglehub>=0.3       # jumpstart: unduh dataset Kaggle (scripts/download_kaggle.py)
+
+# === Scraping & text extraction ===
+requests>=2.31
+beautifulsoup4>=4.12
+lxml>=5.0
+trafilatura>=1.8
+
+# === Deep learning ===
+# NOTE: install torch that matches your CUDA/CPU from https://pytorch.org first.
+torch>=2.1
+transformers>=4.46  # >=4.46 uses `eval_strategy` (see hoaks/models/indobert.py)
+datasets>=2.16
+accelerate>=0.27
+
+# === Semantic retrieval (stage 1 of the hybrid pipeline) ===
+sentence-transformers>=2.3
+faiss-cpu>=1.7
+
+# === Explainability ===
+lime>=0.2.0.1
+
+# === Utils ===
+tqdm>=4.66
+python-dotenv>=1.0
+pyyaml>=6.0
