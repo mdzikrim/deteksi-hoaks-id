@@ -5,11 +5,15 @@ check a site's robots.txt and terms before scraping at scale.
 """
 from __future__ import annotations
 
+import os
 import time
 
 import requests
 
-USER_AGENT = "DeteksiHoaksBot/0.1 (student research project; contact: you@example.com)"
+# Identify the client without shipping a placeholder address to other people's
+# servers. Set SCRAPER_CONTACT if you want a real contact line in the header.
+_CONTACT = os.getenv("SCRAPER_CONTACT", "").strip()
+USER_AGENT = "DeteksiHoaksBot/0.1 (research project)" + (f" contact: {_CONTACT}" if _CONTACT else "")
 
 
 class PoliteSession:
