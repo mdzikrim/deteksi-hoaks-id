@@ -44,8 +44,9 @@ MAX_LENGTH = 256
 RETRIEVAL_THRESHOLD = float(os.getenv("RETRIEVAL_THRESHOLD", "0.75"))
 
 # Sources treated as "mainstream / valid". Used by the cross-source split to
-# hold one out entirely. Keep names consistent with the scrapers.
-MAINSTREAM_SOURCES = ["cnn", "kompas", "detik", "tempo"]
+# hold one out entirely. Keep names consistent with scraping/mainstream.py,
+# which documents why kompas, tempo and republika are not on this list.
+MAINSTREAM_SOURCES = ["cnn", "detik", "antara"]
 HOAX_SOURCE = "turnbackhoax"
 
 SEED = 42
