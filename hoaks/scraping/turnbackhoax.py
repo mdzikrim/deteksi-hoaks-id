@@ -48,9 +48,16 @@ _NARASI = re.compile(
     r"Narasi\s*:?\s*(.+?)(?:Penjelasan\s*:?|Kesimpulan\s*:?|Referensi\s*:?|$)", re.I | re.S
 )
 
-# ClaimReview verdicts, lowercased, that mean the claim is false.
-_HOAX_VERDICTS = {"salah", "hoaks", "hoax", "penipuan", "disinformasi", "fitnah", "menyesatkan"}
-_VALID_VERDICTS = {"benar", "fakta"}
+# ClaimReview verdicts, lowercased, that mean the claim is false. The site
+# mixes Indonesian and English spellings, and ratingValue is a constant "1" on
+# every article regardless of verdict, so alternateName is the only usable
+# signal. "Dalam Proses" means Mafindo has not finished reviewing; those fall
+# through to the bracket tag in the title, which is Mafindo's own assertion.
+_HOAX_VERDICTS = {
+    "salah", "hoaks", "hoax", "penipuan", "disinformasi", "fitnah", "menyesatkan",
+    "false", "misleading", "scam",
+}
+_VALID_VERDICTS = {"benar", "fakta", "true"}
 
 
 def iter_article_urls(session: PoliteSession, max_pages: int) -> list[str]:
