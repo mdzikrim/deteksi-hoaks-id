@@ -110,11 +110,33 @@ Hasil yang sudah ada, dijalankan pada data jumpstart Kaggle (4.063 baris, 81,9% 
 
 **Baca F1-macro, bukan accuracy.** Dengan 81,9% data berlabel hoaks, model yang menjawab "hoaks" untuk semua masukan sudah dapat accuracy 0,819 tanpa belajar apa pun.
 
-⚠ **Angka temporal belum sah sebagai ukuran concept drift.** `temporal_split` mengambil 10% termuda sebagai test set, dan pada data jumpstart ini jendela itu (16 Juni – 24 Agustus 2020) berisi 385 hoaks dengan hanya 7 baris valid, yaitu 98,2% satu kelas. Pada test set seperti itu, selalu menebak "hoaks" memberi accuracy 0,982, jadi hasil 0,890 justru **di bawah baseline kelas mayoritas**, dan F1-macro 0,565 memperlihatkan model gagal pada tujuh baris valid tadi. Split-nya sendiri berjalan benar; datanya yang belum memadai. Evaluasi temporal yang bermakna butuh data hasil scraping sendiri dengan berita valid yang tersebar merata di sepanjang rentang waktu.
+⚠ Angka temporal di tabel atas **tidak sah** dan tidak boleh dikutip. Pada data jumpstart Kaggle, jendela 10% termuda (16 Juni – 24 Agustus 2020) berisi 385 hoaks dengan hanya 7 baris valid, yaitu 98,2% satu kelas. Selalu menebak "hoaks" di situ memberi accuracy 0,982, jadi hasil 0,890 justru **di bawah baseline kelas mayoritas**. Split-nya berjalan benar; datanya yang tidak memadai.
 
-**cross-source dilewati** karena seluruh baris jumpstart bersumber tunggal (`kaggle:turnbackhoax`), sementara skenario itu butuh minimal dua sumber. Lihat caveat label-source confound di docstring `cross_source_split`.
+### Dataset sekarang, dan keadaan tiap split
 
-**Yang dicari nanti:** selisih antara `random` dan `temporal`/`cross-source` pada data yang layak. Selisih besar = bukti kuantitatif bahwa performa dunia nyata lebih rendah dari klaim literatur. Sejauh ini satu-satunya skenario yang sah adalah `random`, dan di situ baseline berhenti di F1-macro 0,688.
+Setelah scraping sendiri (lihat `scripts/scrape.py`), dataset jadi 5.293 baris, 81,4% hoaks, rentang 31 Juli 2015 sampai 8 Desember 2026.
+
+| Sumber | Hoaks | Valid |
+|---|---|---|
+| `kaggle:turnbackhoax` | 3.311 | 733 |
+| `turnbackhoax` (hasil scrape) | 998 | 1 |
+| `cnn` | 0 | 100 |
+| `detik` | 0 | 100 |
+| `antara` | 0 | 50 |
+
+Keadaan tiap skenario pada dataset ini:
+
+| Skenario | n test | Komposisi test | Baseline mayoritas | Sah? |
+|---|---|---|---|---|
+| random | 530 | 81,3% hoaks | 0,813 | ya |
+| temporal | 515 | **51,5% hoaks** | **0,515** | ya, dengan catatan |
+| cross-source (holdout `cnn`) | 100 | 0% hoaks | 1,000 | tidak |
+
+**Temporal sudah bisa dipakai.** Test set-nya 265 hoaks lawan 250 valid, rentang 10 September – 8 Desember 2026, jadi setiap angka di atas 0,515 adalah sinyal nyata. Catatannya: seluruh 677 baris valid di train berasal dari arsip Kaggle sementara seluruh 250 baris valid di test berasal dari media, karena RSS hanya membawa artikel terbaru dan semuanya menumpuk di ujung timeline. Jadi waktu dan sumber ikut bercampur di sini. Penurunan skor **tidak** bisa diklaim murni sebagai concept drift. Memisahkan keduanya butuh berita valid yang tersebar merata sepanjang 2015–2026, yang tidak bisa didapat dari RSS.
+
+**Cross-source masih belum bisa dipakai.** Menahan `cnn` menghasilkan test set satu kelas (100 valid, 0 hoaks), persis label-source confound yang ditulis di docstring `cross_source_split`: hoaks hanya datang dari arsip cek-fakta, valid hanya dari media, jadi menahan satu media membuang seluruh kelas hoaks dari test. Yang terukur baru *specificity*, yaitu apakah model salah menuduh berita asli dari media yang belum pernah dilihatnya. Untuk test dua kelas, dibutuhkan baris hoaks dari sumber cek-fakta kedua (database hoaks Komdigi, Cek Fakta Liputan6; Tempo tidak bisa, lihat `scraping/mainstream.py`).
+
+**Yang dicari:** selisih antara `random` dan `temporal`. Selisih besar = bukti kuantitatif bahwa performa dunia nyata lebih rendah dari klaim literatur. Baseline harus dilatih ulang pada dataset 5.293 baris ini sebelum tabel di atas bisa diisi untuk skenario temporal.
 
 ### Retrieval (stage 1)
 
