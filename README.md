@@ -98,19 +98,45 @@ Setelah `models/indobert-hoaks` dan `models/factcheck_index` ada, backend otomat
 
 Semua model dinilai lewat `hoaks/eval/harness.py` dengan metrik yang sama (macro-F1, recall kelas hoaks, ROC-AUC, confusion matrix).
 
-Hasil yang sudah ada, dijalankan pada data jumpstart Kaggle (4.063 baris, 81,9% berlabel hoaks). Angka mentahnya di `reports/metrics_tfidf_logreg.csv`.
+Hasil baseline pada dataset gabungan (5.293 baris, 81,4% berlabel hoaks). Angka mentahnya di `reports/metrics_tfidf_logreg.csv`. Semua pakai ambang keputusan 0,5.
 
-| Model | Skenario | n test | Accuracy | F1-macro | Recall (hoaks) | ROC-AUC |
-|---|---|---|---|---|---|---|
-| TF-IDF + LogReg | random | 407 | 0,806 | **0,688** | 0,868 | 0,726 |
-| TF-IDF + LogReg | random, teks pendek | 231 | 0,801 | 0,683 | 0,881 | 0,720 |
-| TF-IDF + LogReg | temporal ⚠ | 392 | 0,890 | 0,565 | 0,894 | 0,831 |
-| TF-IDF + LogReg | temporal, teks pendek ⚠ | 255 | 0,898 | 0,590 | 0,900 | 0,959 |
-| IndoBERT | semua | — | belum dilatih | | | |
+| Model | Skenario | n test | Baseline mayoritas | Accuracy | F1-macro | Recall (hoaks) | Precision (hoaks) | ROC-AUC |
+|---|---|---|---|---|---|---|---|---|
+| TF-IDF + LogReg | random | 530 | 0,813 | 0,828 | **0,735** | 0,875 | 0,911 | 0,848 |
+| TF-IDF + LogReg | random, teks pendek | 221 | — | 0,769 | 0,615 | 0,829 | 0,891 | 0,734 |
+| TF-IDF + LogReg | temporal | 515 | 0,515 | 0,713 | **0,682** | 0,992 | 0,643 | **0,972** |
+| TF-IDF + LogReg | cross-source ⚠ | 100 | 1,000 | 0,980 | 0,495 | — | — | — |
+| IndoBERT | semua | — | | belum dilatih | | | | |
 
-**Baca F1-macro, bukan accuracy.** Dengan 81,9% data berlabel hoaks, model yang menjawab "hoaks" untuk semua masukan sudah dapat accuracy 0,819 tanpa belajar apa pun.
+**Baca F1-macro, bukan accuracy.** Pada split random, 81,3% test set berlabel hoaks, jadi menjawab "hoaks" untuk semua masukan sudah memberi accuracy 0,813. Baseline hanya mengalahkannya 1,5 poin.
 
-⚠ Angka temporal di tabel atas **tidak sah** dan tidak boleh dikutip. Pada data jumpstart Kaggle, jendela 10% termuda (16 Juni – 24 Agustus 2020) berisi 385 hoaks dengan hanya 7 baris valid, yaitu 98,2% satu kelas. Selalu menebak "hoaks" di situ memberi accuracy 0,982, jadi hasil 0,890 justru **di bawah baseline kelas mayoritas**. Split-nya berjalan benar; datanya yang tidak memadai.
+**Temporal mengalahkan baseline-nya dengan selisih nyata** (0,713 lawan 0,515), jadi inilah pertama kalinya evaluasi temporal proyek ini menghasilkan angka yang berarti. Rinciannya di bawah, karena bentuk kegagalannya lebih informatif daripada skornya.
+
+⚠ **Pada cross-source, hanya `accuracy` yang boleh dibaca.** Test set-nya satu kelas (100 valid, 0 hoaks), jadi precision dan recall kelas hoaks mengembalikan 0 karena pembaginya nol, dan ROC-AUC tidak terdefinisi. Yang 0,980 itu *specificity*: dari 100 artikel asli milik media yang tidak pernah dilihat model, hanya 2 yang salah dituduh hoaks.
+
+### Apa yang sebenarnya gagal pada split temporal
+
+Confusion matrix di ambang 0,5:
+
+| | Diprediksi hoaks | Diprediksi valid |
+|---|---|---|
+| **Sebenarnya hoaks** (265) | 263 | 2 |
+| **Sebenarnya valid** (250) | **146** | 104 |
+
+Model menangkap 99,2% hoaks tapi salah menuduh **58,4% berita asli**. ROC-AUC 0,972 memperlihatkan pemisahan kelasnya sebenarnya bagus, jadi masalahnya ambang, bukan daya pisah.
+
+Penyebabnya terbukti pergantian sumber, bukan pergeseran waktu. Skor hoaks rata-rata yang diberikan model ke baris valid:
+
+| Kelompok | Sumber | Skor rata-rata | Dituduh hoaks |
+|---|---|---|---|
+| 677 baris valid di **train** | arsip Kaggle | 0,313 | — |
+| 100 baris valid di test | `cnn` | 0,505 | 54% |
+| 100 baris valid di test | `detik` | 0,543 | 62% |
+| 50 baris valid di test | `antara` | 0,544 | 60% |
+
+Model menempatkan teks valid bergaya arsip jauh di bawah ambang, tapi lede berita tepat di garis batas, karena tidak pernah melihat satu pun lede berita berlabel valid saat latihan. Ketiga media berperilaku sama, jadi ini register tulisan, bukan keanehan satu media. Hasil cross-source menguatkannya: di sana model tetap melatih pada lede detik dan antara, lalu menangani cnn dengan benar 98%.
+
+**Mengapa ini tidak diperbaiki dengan menggeser ambang.** Menggeser ke 0,70 memang menaikkan F1-macro test ke 0,916, tapi angka itu dipilih dengan melihat test set, jadi tidak sah dikutip. Memilihnya di validation set pun tidak bisa: val berisi 515 baris dengan 99,8% hoaks dan tepat **1** baris valid, karena seluruh 250 baris media bertanggal 7–8 Desember 2026 dan jatuh ke jendela test. Perbaikannya ada di data, yaitu berita valid yang tersebar merata sepanjang rentang waktu, bukan di kode.
 
 ### Dataset sekarang, dan keadaan tiap split
 
